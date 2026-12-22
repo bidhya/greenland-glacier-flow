@@ -61,7 +61,7 @@ since April 19, 2026.
 
 ## Known-good reference results
 
-Baseline: `/fs/project/howat.4-3/greenland_glacier_flow/2025_3_orthocorrect_and_netcdf-package`
+Baseline: `/fs/project/howat.4-3/greenland_glacier_flow_2025/2025_3_orthocorrect_and_netcdf-package`
 (the April 19, 2026 NSIDC delivery).
 
 | Run | `validate_netcdf.py` | `--mode pixel-perfect` | `--mode encoding` |

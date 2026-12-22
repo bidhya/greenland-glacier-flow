@@ -348,7 +348,7 @@ Do not reuse identical parameters consecutively — rotate regions, dates, or ye
 
 **Local holds only a small data sample** — a local run proves the code executes, not that it is correct. **HPC holds both 2024 and 2025 data**, the full domain; scale-up testing belongs there.
 
-**Prefer 2025 for regression tests.** 2025 data survives until 2026 data is delivered, so it has the longer lifetime and is the better default baseline. 2024 is the shorter-lived of the two — still usable, but do not build on it as the standing reference.
+**Prefer 2025 for regression tests.** The 2025 tree was renamed to `greenland_glacier_flow_2025` in December 2026, so it stays put while 2026 runs in the unsuffixed tree. It is the default baseline. 2024 is the shorter-lived of the two — still usable, but do not build on it as the standing reference.
 
 ### The Step 1 test suite
 
@@ -384,7 +384,7 @@ mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/compare_ras
 
 | `--year` | Tree |
 |---|---|
-| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow` — **default**, longer lifetime |
+| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow_2025` — **default**, the standing reference |
 | `2024` | `/fs/project/howat.4/greenland_glacier_flow` — may be cleared |
 
 Local has no year — one saved snapshot at `/home/bny/greenland_glacier_flow_prod` (**do not delete**).
@@ -417,7 +417,7 @@ Scene mix was **3 S2A / 2 S2B / 2 S2C** and **2 LC09 / 1 LC08** — every satell
 **Three things this settled that had been assumed:**
 
 1. **`date2` is inclusive** — both `20250512` Sentinel-2 scenes were produced. Previously unverified; the STAC interval `datetime=f'{start}/{end}'` had made it ambiguous.
-2. **A test run cannot overwrite production.** Candidate writes to `/fs/project/howat.4/yadav.111/...`, baseline is `howat.4-3` — separate trees by construction. ⚠️ But `config.ini:74` holds the baseline tree as a commented-out `base_dir`; leave it commented.
+2. **A test run cannot overwrite production.** Candidate writes to `/fs/project/howat.4/yadav.111/...`, baseline is `howat.4-3/greenland_glacier_flow_2025` — separate trees by construction. ⚠️ But `config.ini:74` holds `howat.4-3/greenland_glacier_flow` as a commented-out `base_dir`; since the December 2026 rename that is the **2026 production** tree, not the baseline. Leave it commented.
 3. **`check_raster_sanity.py` is satellite-aware, and `compare_raster.py`'s Landsat path handling is correct.** Sanity expects 15 m for Landsat vs 10 m for Sentinel-2, and `compare_raster.py` labelled the satellite correctly against the shallower Landsat layout — the first Landsat exercise of the path-depth fix.
 
 **Method worth reusing**: dates were chosen by listing the baseline first (`ls {baseline}/.../{region}/`) rather than guessing, so scenes were guaranteed to exist on both sides. That is why nothing returned exit 2.

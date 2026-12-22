@@ -332,7 +332,7 @@ HARDENED  EXIT=1    ❌ MISMATCH 002_mismatch: ...not identical
 
 | `--year` | Baseline tree | Notes |
 |---|---|---|
-| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow` | **default** — survives until 2026 data lands |
+| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow_2025` | **default** — the delivered 2025 season, in its own renamed tree |
 | `2024` | `/fs/project/howat.4/greenland_glacier_flow` | shorter lifetime, may be cleared |
 
 To compare against the 2024 tree instead:

@@ -135,12 +135,16 @@ Several directories share the `3_orthocorrect_and_netcdf-package` name across tw
 
 | Path | What it is |
 |---|---|
-| `/fs/project/howat.4-3/greenland_glacier_flow/`**`2025_3_`**`orthocorrect_and_netcdf-package/` | ⭐ **THE 2025 reference.** Delivered to NSIDC. Sole authoritative baseline. **The only directory that can be assumed to exist.** |
+| `/fs/project/howat.4-3/greenland_glacier_flow`**`_2025`**`/`**`2025_3_`**`orthocorrect_and_netcdf-package/` | ⭐ **THE 2025 reference.** Delivered to NSIDC. Sole authoritative baseline. **The only directory that can be assumed to exist.** |
 | `/fs/project/howat.4-3/greenland_glacier_flow/3_orthocorrect_and_netcdf-package/` | The unprefixed `WD` — where a fresh run lands. The candidate. Transient. |
 | `.../howat.4/`**`yadav.111`**`/.../3_orthocorrect_and_netcdf-package/` | A user-scoped candidate tree. Note `howat.4`, **not** `howat.4-3`. Transient. |
 
 **Naming rule**: `{year}_` prefix = delivered dataset · `x1_`/`x2_` = superseded run kept
 deliberately · unprefixed = scratch.
+
+**December 2026: the whole 2025 tree was renamed** `greenland_glacier_flow` → `greenland_glacier_flow_2025`,
+so the 2026 season can run in the unsuffixed tree with minimal changes. The `2025_3_` prefix inside
+it is unchanged. The unprefixed `WD` in `config.py` therefore now lands in the **2026** tree.
 
 ### ⭐ Year prefixing is manual, and must stay manual
 
@@ -160,7 +164,9 @@ path *and* frees the unprefixed path for the next run, which is what prevents th
 ## 📌 Operating model going forward
 
 - **2025 is the standing regression fixture.** Occasionally rerun Step 3 for 2025 into the
-  unprefixed `WD` and confirm nothing changed against `2025_3_...`.
+  unprefixed `WD` and confirm nothing changed against `2025_3_...`. ⚠️ Since the December 2026
+  rename, the default `WD` and `IMGDIR` point at the 2026 tree, so a 2025 rerun must point both at
+  `greenland_glacier_flow_2025` (and pass `--candidate` to match) to avoid mixing with 2026 output.
 - **When 2026 data arrives**: update `config.py` (`START_DATE`/`END_DATE` → 2026, `IMGDIR` → the 2026
   Step 1 tree), clear leftover 2025 test output, run production, then rename `WD` →
   `2026_3_orthocorrect_and_netcdf-package/` once satisfied.

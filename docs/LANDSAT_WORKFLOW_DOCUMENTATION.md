@@ -4,8 +4,9 @@ This document provides comprehensive specifications and processing details for t
 
 ## Data Source & Naming Conventions
 
-**Data Provider**: USGS Landsat Collection 2 Level-1 via AWS Earth Search STAC API
-- **STAC URL**: `https://earth-search.aws.element84.com/v1`
+**Data Provider**: USGS Landsat Collection 2 Level-1, searched via the USGS LandsatLook STAC API
+- **STAC URL**: `https://landsatlook.usgs.gov/stac-server` (`STAC_URL` in `landsat/lib/defaults.py`)
+- **Data access**: requester-pays bucket `s3://usgs-landsat` (us-west-2); the search needs no key, the download does
 - **Collection**: `landsat-c2l1` (Level-1 orthorectified products)
 - **Processing Level**: Level-1 (orthorectified, not atmospherically corrected)
 
@@ -34,12 +35,15 @@ gdf["subset_id"] = (
 )
 ```
 
-**Result**: `{timestamp}_{scene_id}_{stac_id}_ortho.tif`
+**Result**: `{timestamp}_{landsat:scene_id}_{stac_id}_ortho.tif`, e.g.
+`20250701141316_LC90010172025182LGN00_LC09_L1TP_001017_20250701_20250701_02_T1_ortho.tif`
+(`landsat:scene_id` is the short `LC9...LGN00` form; the STAC `id` is the long product ID).
 
 ## Key Specifications
-- **Spatial Resolution**: 15m (NIR band used for velocity calculations)
+- **Spatial Resolution**: 15m output grid. Landsat 7-9 use the panchromatic band (B8, 15 m);
+  Landsat 4-5, which have no pan band, use NIR (`landsat/lib/functions.py:273-294`)
 - **Scene Size**: ~185km × 180km (varies by latitude)
-- **Data Type**: Surface Reflectance (not atmospherically corrected)
+- **Data Type**: Level-1 top-of-atmosphere product (not surface reflectance; no atmospheric correction)
 - **Format**: Cloud-Optimized GeoTIFF via AWS S3
 - **Temporal Resolution**: 16 days (Landsat 8 revisit cycle)
 
@@ -66,14 +70,14 @@ The Landsat workflow consists of two main phases: search/download and clip/repro
 #### 2. Clip and Reproject Phase (`download_clip_and_squeeze_one_stac_result()`)
 - **Download**: Streams scene from AWS S3 using Rasterio.
 - **Clip**: Clips to glacier bounds in source CRS.
-- **Squeeze**: Reduces to single NIR band.
+- **Squeeze**: Reduces to a single band (pan for Landsat 7-9, NIR for Landsat 4-5).
 - **Reproject**: Matches template raster (NSIDC Polar Stereographic, 15m resolution).
 - **Save**: Exports as `{subset_id}.tif`.
 
 ### Subset ID Logic
 - **Components**: Timestamp (YYYYMMDDHHMMSS) + Landsat scene ID + STAC item ID + "_ortho"
 - **Purpose**: Unique identifier for each processed scene
-- **Example**: `20130330150000_LC08_L1GT_044034_20130330_20200913_02_T2_LC80440342013060LGN00_ortho.tif`
+- **Example**: `20250701141316_LC90010172025182LGN00_LC09_L1TP_001017_20250701_20250701_02_T1_ortho.tif`
 
 ### Key Differences from Sentinel-2
 - **No Merging**: Each Landsat scene is processed individually (no tile grouping like Sentinel-2's 37-char truncation).
@@ -83,15 +87,12 @@ The Landsat workflow consists of two main phases: search/download and clip/repro
 - **Download Method**: Direct S3 access vs STAC asset URLs.
 
 ### Reference Folder Structure
-- **Location**: `{base_dir}/reference/` (common to all regions)
+- **Location**: `{base_dir}/_reference/` (common to all regions)
 - **Contents per Region**:
   - **STAC Query Results CSV**: `{region_name}_stac_query_results.csv` - Contains the filtered STAC search results for that region, used for error-checking and auditing.
   - **Template TIF**: `{region_name}.tif` - A master reference raster created once per region, ensuring all processed scenes match in projection, grid size, resolution, and spatial bounds. Persists throughout the workflow for consistency.
 
 ### CSV File Handling
-- **Creation**: Exported each time a region is processed.
-- **Behavior on Reprocessing**: Completely overwritten (no merging or appending) with new STAC query results.
-- **Purpose**: Provides a snapshot of the most recent query/filter results for auditing; does not preserve historical data across runs.
 - **Creation**: Exported each time a region is processed.
 - **Behavior on Reprocessing**: Completely overwritten (no merging or appending) with new STAC query results.
 - **Purpose**: Provides a snapshot of the most recent query/filter results for auditing; does not preserve historical data across runs.
@@ -157,7 +158,7 @@ This section provides detailed breakdowns of key functions in the Landsat proces
 1. Check if output exists (skip if so).
 2. Open remote file with Rasterio.
 3. Clip to region bounds in source CRS.
-4. Squeeze to single NIR band.
+4. Squeeze to a single band (pan, or NIR for Landsat 4-5).
 5. Reproject to match template.
 6. Save as .tif.
 
@@ -179,7 +180,10 @@ This section provides detailed breakdowns of key functions in the Landsat proces
 - **Status**: Could be added if needed for consistency.
 
 ### AWS Credentials Handling
-- **Issue**: Falls back to default credentials if CSV file missing.
+- **Behavior**: Uses `~/AWS_user_credentials.csv` if it exists (columns `Access key ID`,
+  `Secret access key`); otherwise falls back to the default AWS chain (`aws configure`, environment variables).
+- **Issue**: Bad or missing credentials do not stop the run — the STAC search needs no key, so only
+  the downloads fail. Check `*_errored_downloads.log` after a run.
 - **Risk**: Potential authentication failures in different environments.
 - **Status**: Works for current setup; document credential requirements.
 

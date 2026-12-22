@@ -37,7 +37,7 @@ chmod +x submit_job.sh
 # Add execute permissions to any other .sh files as needed, else call with bash ... command.
 ```
 
-**Note (Landsat data):** Landsat downloads rely on AWS "requester-pays" S3 buckets. Ensure you have AWS IAM credentials configured locally (e.g., via `aws configure` or environment variables) and that your IAM user/account has S3 access permissions. Workflow uses `boto3` .
+**Note (Landsat data):** Landsat downloads rely on AWS "requester-pays" S3 buckets. Save your AWS access key as `~/AWS_user_credentials.csv` (used first if present; otherwise `aws configure` or environment variables are used), and make sure the key can read the `usgs-landsat` bucket. See `docs/QUICKSTART.md` → *AWS IAM & Requester-Pays S3*.
 
 ### Production Commands
 ```bash
