@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### 2026 production settings (December 22, 2026)
+
+**Achievement**: `config.ini` and `config.template.ini` set to 2026 production defaults, so the README batch commands run the 2026 season unchanged.
+
+- Dates `2026-01-01` → `2026-12-31`, `regions` empty, `base_dir` the 2026 production tree, `runtime = 75:00:00` (what 2025 batches needed)
+- `AGENTS.md` and `docs/STEP1_TEST_PLAN.md`: test runs must now pass `--base-dir`, since `config.ini` points at production
+
+---
+
 ### Step 1 reorganization and config template update (April 19, 2026)
 
 **Achievement**: Cleaned up `1_download_merge_and_clip/` folder structure — legacy scripts, READMEs, and environment files moved to `legacy/` subfolder; production code now front and center. Also updated `config.template.ini` with 2025 production defaults.

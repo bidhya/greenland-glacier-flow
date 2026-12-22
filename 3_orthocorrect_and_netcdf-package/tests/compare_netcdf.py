@@ -51,7 +51,7 @@ DELIVERY_SUBDIR = "nsidic_v01.1_delivery"
 # means delivered and authoritative; an unprefixed one is a test run.
 BASELINES = {
     # Delivered to NSIDC April 19, 2026. Read-only, permanent, the reference for 2026.
-    "2025": "/fs/project/howat.4-3/greenland_glacier_flow/2025_3_orthocorrect_and_netcdf-package",
+    "2025": "/fs/project/howat.4-3/greenland_glacier_flow_2025/2025_3_orthocorrect_and_netcdf-package",
 }
 
 DEFAULT_YEAR = "2025"

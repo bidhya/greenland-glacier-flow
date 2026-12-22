@@ -50,7 +50,7 @@ CHOOSING A BASELINE
 -------------------
 `--year` selects which production tree to compare against on HPC:
 
-    2025  /fs/project/howat.4-3/greenland_glacier_flow    (DEFAULT)
+    2025  /fs/project/howat.4-3/greenland_glacier_flow_2025   (DEFAULT)
     2024  /fs/project/howat.4/greenland_glacier_flow      (shorter lifetime)
 
 ⚠️ The year must match the dates the CANDIDATE was produced with. Comparing
@@ -58,9 +58,9 @@ CHOOSING A BASELINE
 regressions. To reproduce the August 14, 2026 verification runs - which used
 2024-dated data - pass --year 2024 explicitly.
 
-2025 is the default because it survives until 2026 data is delivered, making
-it the longer-lived reference. The resolved baseline is printed at the top of
-every run, so check that line before trusting a result.
+2025 is the default: it is the delivered season, kept in its own renamed tree
+(greenland_glacier_flow_2025) as the standing reference. The resolved baseline
+is printed at the top of every run, so check that line before trusting a result.
 
 `--baseline` / `--candidate` override the roots entirely, for trees that are
 not one of the known years.
@@ -83,7 +83,7 @@ app = typer.Typer()
 # If a new year is added there, add it here too.
 HPC_BASELINE_ROOTS = {
     "2024": "/fs/project/howat.4/greenland_glacier_flow",
-    "2025": "/fs/project/howat.4-3/greenland_glacier_flow",
+    "2025": "/fs/project/howat.4-3/greenland_glacier_flow_2025",
 }
 HPC_CANDIDATE_ROOT = "/fs/project/howat.4/yadav.111/greenland_glacier_flow"
 
@@ -92,8 +92,8 @@ HPC_CANDIDATE_ROOT = "/fs/project/howat.4/yadav.111/greenland_glacier_flow"
 LOCAL_BASELINE_ROOT = "/home/bny/greenland_glacier_flow_prod"
 LOCAL_CANDIDATE_ROOT = "/home/bny/greenland_glacier_flow"
 
-# 2025 is the default: it survives until 2026 data is delivered, so it is the
-# longer-lived reference. 2024 is the shorter-lived tree and may be cleared.
+# 2025 is the default: the delivered season, kept in its own renamed tree
+# (December 2026) as the standing reference. 2024 is shorter-lived and may be cleared.
 DEFAULT_YEAR = "2025"
 
 

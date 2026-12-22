@@ -65,6 +65,8 @@ Roughly one minute, touches no data:
 cd ~/Github/greenland-glacier-flow && ./submit_job.sh --satellite sentinel2 --regions 138_SermiitsiaqInTasermiut --date1 2024-08-01 --date2 2024-08-07 --dry-run true
 ```
 
+⚠️ **On HPC, add `--base-dir <your test area>`.** `config.ini`'s `base_dir` is the 2026 production tree, and even a dry run creates folders and writes the job file there. Local mode ignores `--base-dir` and uses `local_base_dir` (see *Known quirks*).
+
 The job file is written under `{base_dir}/slurm_jobs/{satellite}/` — **not** the directory you submitted from. Read it and confirm the conda activation guard line is present:
 
 ```
@@ -173,7 +175,7 @@ shell variable, or `ssh` would not trip them. **Confirm destructive actions with
 
 5. **Never edit `config.ini` for testing** — use CLI overrides.
 
-   ⚠️ **It nonetheless currently holds test values** — verified August 15, 2026: `regions = 138_SermiitsiaqInTasermiut`, `date1 = 2024-08-01`, `date2 = 2024-08-07`. A production run started from this file would quietly process one 46 km² region for one week of 2024. **Reset it before any production run**, and check it rather than assuming.
+   ⚠️ **It holds 2026 production values** — set December 22, 2026, matching `config.template.ini`: `regions` empty, `date1 = 2026-01-01`, `date2 = 2026-12-31`, `base_dir = /fs/project/howat.4-3/greenland_glacier_flow`, `runtime = 75:00:00`. **A test run that does not override `--base-dir` writes into the 2026 production tree** — pass `--regions`, `--date1`, `--date2` and `--base-dir` on every test. Check the file rather than assuming.
 
 6. **Work on `dev`. Keep `main` clean.** Adopted August 17, 2026. `main` is the **release branch** — it moves only when `dev` is merged into it, deliberately. Do not commit to `main` directly. This is not a freeze: `main` is not protected or off-limits, it is simply not where work lands. `dev` is where day-to-day commits go, and feature branches still cut from `dev`.
 
@@ -348,7 +350,7 @@ Do not reuse identical parameters consecutively — rotate regions, dates, or ye
 
 **Local holds only a small data sample** — a local run proves the code executes, not that it is correct. **HPC holds both 2024 and 2025 data**, the full domain; scale-up testing belongs there.
 
-**Prefer 2025 for regression tests.** 2025 data survives until 2026 data is delivered, so it has the longer lifetime and is the better default baseline. 2024 is the shorter-lived of the two — still usable, but do not build on it as the standing reference.
+**Prefer 2025 for regression tests.** The 2025 tree was renamed to `greenland_glacier_flow_2025` in December 2026, so it stays put while 2026 runs in the unsuffixed tree. It is the default baseline. 2024 is the shorter-lived of the two — still usable, but do not build on it as the standing reference.
 
 ### The Step 1 test suite
 
@@ -384,7 +386,7 @@ mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/compare_ras
 
 | `--year` | Tree |
 |---|---|
-| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow` — **default**, longer lifetime |
+| `2025` | `/fs/project/howat.4-3/greenland_glacier_flow_2025` — **default**, the standing reference |
 | `2024` | `/fs/project/howat.4/greenland_glacier_flow` — may be cleared |
 
 Local has no year — one saved snapshot at `/home/bny/greenland_glacier_flow_prod` (**do not delete**).
@@ -417,7 +419,7 @@ Scene mix was **3 S2A / 2 S2B / 2 S2C** and **2 LC09 / 1 LC08** — every satell
 **Three things this settled that had been assumed:**
 
 1. **`date2` is inclusive** — both `20250512` Sentinel-2 scenes were produced. Previously unverified; the STAC interval `datetime=f'{start}/{end}'` had made it ambiguous.
-2. **A test run cannot overwrite production.** Candidate writes to `/fs/project/howat.4/yadav.111/...`, baseline is `howat.4-3` — separate trees by construction. ⚠️ But `config.ini:74` holds the baseline tree as a commented-out `base_dir`; leave it commented.
+2. **A test run cannot overwrite the 2025 baseline.** Candidate wrote to `/fs/project/howat.4/yadav.111/...`, baseline is `howat.4-3/greenland_glacier_flow_2025` — separate trees. ⚠️ **No longer by construction**: since December 22, 2026 `config.ini`'s active `base_dir` is `howat.4-3/greenland_glacier_flow`, the **2026 production** tree. A test must now pass `--base-dir` to stay out of it.
 3. **`check_raster_sanity.py` is satellite-aware, and `compare_raster.py`'s Landsat path handling is correct.** Sanity expects 15 m for Landsat vs 10 m for Sentinel-2, and `compare_raster.py` labelled the satellite correctly against the shallower Landsat layout — the first Landsat exercise of the path-depth fix.
 
 **Method worth reusing**: dates were chosen by listing the baseline first (`ls {baseline}/.../{region}/`) rather than guessing, so scenes were guaranteed to exist on both sides. That is why nothing returned exit 2.

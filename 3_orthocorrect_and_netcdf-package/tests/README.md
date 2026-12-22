@@ -117,7 +117,7 @@ mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/com
 ```
 
 ```bash
-mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/compare_netcdf.py --baseline /fs/project/howat.4-3/greenland_glacier_flow/2025_3_orthocorrect_and_netcdf-package --candidate /fs/project/howat.4-3/greenland_glacier_flow/3_orthocorrect_and_netcdf-package --mode pixel-perfect; echo "EXIT=$?"
+mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/compare_netcdf.py --baseline /fs/project/howat.4-3/greenland_glacier_flow_2025/2025_3_orthocorrect_and_netcdf-package --candidate /fs/project/howat.4-3/greenland_glacier_flow/3_orthocorrect_and_netcdf-package --mode pixel-perfect; echo "EXIT=$?"
 ```
 
 The resolved candidate and baseline print at the top of every run. **Check that line before trusting a result.**
@@ -165,7 +165,7 @@ mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/val
 A single file:
 
 ```bash
-mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/validate_netcdf.py --file /fs/project/howat.4-3/greenland_glacier_flow/2025_3_orthocorrect_and_netcdf-package/nsidic_v01.1_delivery/014_Courtauld_2025_v01.1.nc; echo "EXIT=$?"
+mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/validate_netcdf.py --file /fs/project/howat.4-3/greenland_glacier_flow_2025/2025_3_orthocorrect_and_netcdf-package/nsidic_v01.1_delivery/014_Courtauld_2025_v01.1.nc; echo "EXIT=$?"
 ```
 
 > ⚠️ **`--candidate` takes the delivery ROOT**, not the `nsidic_v01.1_delivery/` subfolder. The superseded `qaqc/Step3/` version had a `--base` flag that took the subfolder. It was **renamed rather than redefined** precisely so an old saved command fails loudly instead of silently pointing one level too deep.
@@ -240,7 +240,7 @@ mamba run -n glacier_velocity python 3_orthocorrect_and_netcdf-package/tests/com
 **Exit 1 — a real mismatch.** No two delivery trees on HPC differ any more, so a mismatch has to be **constructed**. Copy two delivery files into a scratch directory, then overwrite the first with the second's *content* while keeping the first's *filename*:
 
 ```bash
-mkdir -p ~/step3_mismatch_fixture/nsidic_v01.1_delivery && cp $(ls /fs/project/howat.4-3/greenland_glacier_flow/2025_3_orthocorrect_and_netcdf-package/nsidic_v01.1_delivery/*.nc | head -2) ~/step3_mismatch_fixture/nsidic_v01.1_delivery/
+mkdir -p ~/step3_mismatch_fixture/nsidic_v01.1_delivery && cp $(ls /fs/project/howat.4-3/greenland_glacier_flow_2025/2025_3_orthocorrect_and_netcdf-package/nsidic_v01.1_delivery/*.nc | head -2) ~/step3_mismatch_fixture/nsidic_v01.1_delivery/
 ```
 
 ```bash
