@@ -89,11 +89,11 @@ Scene mix `3 S2A / 2 S2B / 2 S2C` and `2 LC09 / 1 LC08` — every member of both
 
 - **`date2` is inclusive.** The STAC interval `datetime=f'{start}/{end}'` made this ambiguous;
   observed on real scenes, both boundary dates produced.
-- **A test run cannot overwrite production.** Candidate resolves to
+- **A test run cannot overwrite the 2025 baseline.** Candidate resolved to
   `/fs/project/howat.4/yadav.111/...`, baseline to `howat.4-3/greenland_glacier_flow_2025` —
-  separate trees by construction. ⚠️ `config.ini:74` holds `howat.4-3/greenland_glacier_flow` as a
-  commented-out `base_dir`; since the December 2026 rename that is the **2026 production** tree.
-  **Leave it commented.**
+  separate trees. ⚠️ **No longer by construction**: since December 22, 2026 `config.ini`'s active
+  `base_dir` is `howat.4-3/greenland_glacier_flow`, the **2026 production** tree. A test must now
+  pass `--base-dir` to stay out of it.
 - **Landsat paths and labels are handled correctly.** `compare_raster.py` labels the satellite
   correctly against Landsat's shallower layout, and `check_raster_sanity.py` is satellite-aware
   (15 m for Landsat, 10 m for Sentinel-2).
