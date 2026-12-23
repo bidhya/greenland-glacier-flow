@@ -56,7 +56,7 @@ Command line argument overwrites provided for many of the args. However, it is s
 
 ## ✅ Testing Step 1
 
-Step 1 has a git-tracked test suite at **[1_download_merge_and_clip/tests/](1_download_merge_and_clip/tests/)**. Five tools, each answering a different question: does output match the production baseline, is the conda environment the pinned one, does job generation still work, did the run write everything, and is the output well-formed without needing a baseline.
+Step 1 has a git-tracked test suite at **[1_download_merge_and_clip/tests/](1_download_merge_and_clip/tests/)**. Seven tools of two kinds: **pixel-perfect** (`compare_raster.py`, same dates against old output) and **sanity** (the rest). The most important is `check_templates.py` — every region's template must match last season's grid exactly. What to run for a new season: `tests/README.md` → *New season checklist*.
 
 Before a production run, check the environment matches the pinned dependencies:
 

@@ -1,6 +1,6 @@
 # Step 1 — Test Suite Reference
 
-**Status: stable.** Five tools in `1_download_merge_and_clip/tests/`, git-tracked, verified on HPC
+**Status: stable.** Seven tools in `1_download_merge_and_clip/tests/`, git-tracked, verified on HPC
 against both production years and both satellites. Nothing in Step 1 is currently known-broken.
 
 **This file**: what the tests have established, why they are shaped the way they are, and what they
@@ -145,10 +145,17 @@ that cries wolf gets switched off.
 match the 2025 season emits advisory warnings and still exits 0 — correct, but surprising. Both
 version sets, and the drift procedure, are in `docs/ENVIRONMENT_PROVENANCE.md`.
 
-### `check_raster_sanity.py` — the one that survives 2026
+### `check_templates.py` — the most important Step 1 test
 
-The only tool that works with **no baseline**, which is the situation for the entire 2026 season.
-It would also have caught the historical `x_` prefix corruption without needing a reference.
+Every scene is reprojected onto its region's template, and the workflow builds new templates each
+season. Grid must match last season exactly; pixel values differ by design. The fix for a mismatch
+is operational (copy the old template, remove the region's scenes, rerun), deliberately not a code
+change — pre-seeding templates in the workflow could have untested downstream side effects.
+
+### `check_raster_sanity.py` and `compare_season.py`
+
+Sanity checks fixed rules per file and would have caught the historical `x_` prefix corruption.
+Sanity does not know a region's grid or how many scenes to expect; `compare_season.py` does.
 
 ---
 
@@ -187,6 +194,45 @@ but **15 m**.
 
 The two `2`s matter as much as the `1`s: "nothing to check" stays distinct from "checked and fine".
 
+### `compare_season.py`
+
+Added December 22, 2026, graduated from an inbox script used to check the first 2026 test run.
+
+| Fixture | Exit |
+|---|---|
+| same grid, 9 of 10 scenes (control) | `0` ✅ |
+| grid shifted 5 m | `1` ✅ — transform |
+| grid one column wider | `1` ✅ — width |
+| `uint8` scenes | `1` ✅ — dtype |
+| 5 of 10 scenes | `1` ✅ — count 0.50 |
+| region missing from new season | `1` ✅ — missing |
+| missing Sentinel-2 template | `1` ✅ — template |
+| Landsat control | `0` ✅ |
+| Landsat `_reference` shifted | `1` ✅ — `_reference` transform |
+| region with no previous season | `2` ✅ |
+| missing tree | `2` ✅ |
+
+**Real data**, December 22, 2026: the 2026 test output against 2025 — Sentinel-2 `001_alison` (259 scenes vs 255, plus template), exit 0; Landsat `001`–`006` plus `_reference` (counts 0.98–1.04 of 2025, `006` cut off by the job's time limit), exit 0. Every header matched 2025 exactly; values were in the same range. ESA's processing baseline moved from `N0511` (2025) to `N0512` and `N0513` (from about September 20, 2026) with no visible shift.
+
+### `check_templates.py`
+
+Added December 22, 2026. Header reads only.
+
+| Fixture | Exit |
+|---|---|
+| identical template (control) | `0` ✅ |
+| shifted 1 px east | `1` ✅ — reported as `+1 px east` |
+| shifted 1 px south | `1` ✅ — reported as `-1 px north` |
+| one row taller | `1` ✅ — height |
+| template missing, region has scenes | `1` ✅ |
+| template not created yet, no scenes | `2` ✅ |
+| no previous-season template | `2` ✅ |
+| Landsat `_reference` control | `0` ✅ |
+| Landsat `_reference` shifted 1 px west | `1` ✅ |
+| missing tree | `2` ✅ |
+
+**Real data**, December 22, 2026: the 2026 test output against 2025, whole domain — Sentinel-2 1 template matched (`001_alison`), 191 not created yet; Landsat 6 matched (`001`–`006`), 186 not created yet. No mismatch; both exit `2`, as expected for a partial run.
+
 ### `compare_raster.py`
 
 Mismatch → exit 1 · missing baseline → exit 2 · subset-download skip preserved. Verified on
@@ -201,6 +247,8 @@ exited 2 rather than crashing as the prototype did.
 |---|---|
 | **Batch mode** (`--start_end_index`) | Production uses it for all three Sentinel-2 batches. Region selection is the only difference from `--regions`, which *is* tested. |
 | **`cores > 1`** | Production runs `cores = 1`, so serial **is** the production path. Testing parallel would validate a configuration nobody uses. |
+| **Template pixel values** | `check_templates.py` compares headers only. Landsat template pixels are random by design; Sentinel-2 template pixels come from imagery and only the grid is used downstream. |
+| **Season tools on a full domain** | `compare_season.py` and `check_templates.py` have so far run on 1 Sentinel-2 and 6 Landsat regions of real data. The first full-domain run will be the 2026 production output. |
 | **Regions beyond those listed** | `104_sorgenfri`, `134_Arsuk`, `139_SouthLindenow` remain untouched. |
 | **`check_environment.py` is manual** | It protects the `gdal` pin only if someone runs it. Automating it means modifying `submit_satellite_job.py` — core Step 1 logic, off-limits without instruction. |
 

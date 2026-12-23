@@ -16,17 +16,19 @@ Keep that split. **User-facing content belongs in `README.md`** — it is the on
 
 ## What is here
 
-Five tools, all `typer` CLIs, all sharing the same exit-code contract.
+Seven tools, all `typer` CLIs, all sharing the same exit-code contract.
 
 | Tool | Answers |
 |---|---|
-| `compare_raster.py` | does output match the production baseline? |
+| `check_templates.py` | does every region's template match last season's grid exactly? — **most important** |
+| `compare_season.py` | does every scene keep last season's header, and are counts close? |
+| `check_raster_sanity.py` | is every file well-formed? |
+| `check_output_structure.py` | did the run write every expected directory? |
 | `check_environment.py` | is the conda environment the pinned one? |
 | `check_job_generation.py` | does job generation still produce valid jobs? |
-| `check_output_structure.py` | did the run write everything it should? |
-| `check_raster_sanity.py` | is the output well-formed, with no baseline needed? |
+| `compare_raster.py` | is output bit-identical to old output for the same dates? |
 
-`compare_raster.py` is the **root module** — the other tools import path logic and root constants from it. Change it carefully.
+`compare_raster.py` is the **root module** — the other tools import path logic and root constants from it; `check_templates.py` also imports the header signature from `compare_season.py`. Change both carefully.
 
 ---
 
@@ -50,7 +52,7 @@ The established pattern, used for every phase:
 3. Run the **real script** against the fixtures — do not copy the script somewhere else to test it (see the trap below).
 4. Assert the exit code *and* that it failed for the **right reason**.
 
-Both `compare_raster.py` (`--baseline`/`--candidate`) and the check tools (`--candidate`) accept explicit roots, so fixtures need no path patching. `check_job_generation.py` accepts `--generator`.
+The compare tools and `check_templates.py` take `--baseline`/`--candidate`, the other check tools `--candidate`, so all accept explicit roots, so fixtures need no path patching. `check_job_generation.py` accepts `--generator`.
 
 **⚠️ Do not test by copying a script to another directory.** `REPO_ROOT` is derived from `__file__`, so a relocated copy resolves the wrong repo root and fails for an unrelated reason. This produced a false positive during Phase 4 — the test exited 1 as expected, but from a `KeyError`, not the defect being probed. Use the `--generator` / `--candidate` flags instead.
 
@@ -62,6 +64,8 @@ Both `compare_raster.py` (`--baseline`/`--candidate`) and the check tools (`--ca
 - **`--base-dir` does not redirect a local-mode run.** `submit_satellite_job.py` applies the CLI flag, then overrides `root_dir` with `config.ini`'s `local_base_dir` when `execution_mode == 'local'`, inverting documented precedence. **Not fixed** — core Step 1 logic, possibly deliberate. `check_job_generation.py` works around it with a temporary `--config` rewriting both keys.
 - **`--year` must match the dates the candidate was produced with.** Default is `2025`; the August 14, 2026 verification data is 2024-dated and needs `--year 2024`. A mismatch reports differences that are not regressions.
 - **The year → path map is duplicated** from `qaqc/data_paths.yml`, which is gitignored and therefore cannot be imported by tracked code. Adding a year means updating both. The failure mode is safe — an unknown year is rejected with a list of known ones.
+- **Template pixel values differ every season by design** — Landsat `_reference` is random (`np.random.rand`, unseeded), Sentinel-2's come from a scene. Compare template grids, never template pixels.
+- **Both workflows skip scenes that already exist** (`sentinel2/lib/functions.py:319`, `landsat/lib/functions.py:97`) and reuse an existing template. Any template fix must also remove that region's scenes.
 - **rasterio 1.4.4 + numpy 2.5.2 emit a `DeprecationWarning`** on `src.read()`. **Deliberately not suppressed** — it is a genuine early signal of library drift.
 
 ---
