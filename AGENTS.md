@@ -26,7 +26,7 @@
 
 **Step 1 — nothing known-broken.** Verified against both production years: 104 rasters
 bit-identical for 2024 (both satellites, both machines, single- and multi-tile) and three regions
-for 2025, including the domain's only 5-tile region. Five tracked tools in
+for 2025, including the domain's only 5-tile region. Seven tracked tools in
 `1_download_merge_and_clip/tests/` — start at `tests/README.md`.
 
 **Step 3 — likely sound, not proven.** The 2025 season has been reproduced from the delivered
@@ -354,17 +354,21 @@ Do not reuse identical parameters consecutively — rotate regions, dates, or ye
 
 ### The Step 1 test suite
 
-**Five tools in `1_download_merge_and_clip/tests/`** — git-tracked, so they reach HPC via `git pull`, no rsync. Full usage in `tests/README.md`.
+**Seven tools in `1_download_merge_and_clip/tests/`** — git-tracked, so they reach HPC via `git pull`, no rsync. Full usage in `tests/README.md`.
+
+Two kinds: **pixel-perfect** (`compare_raster.py`, same dates against old output) and **sanity** (the rest).
 
 | Tool | Answers |
 |---|---|
-| `compare_raster.py` | does output match the production baseline? |
+| `check_templates.py` | does every region's template match last season's grid exactly? — **the most important Step 1 test** |
+| `compare_season.py` | does every scene keep last season's header, and are counts close? |
+| `check_raster_sanity.py` | is every file well-formed? |
+| `check_output_structure.py` | did the run write every expected directory? |
 | `check_environment.py` | is the conda environment the pinned one? |
 | `check_job_generation.py` | does job generation still produce valid jobs? |
-| `check_output_structure.py` | did the run write everything it should? |
-| `check_raster_sanity.py` | is output well-formed, **with no baseline needed**? |
+| `compare_raster.py` | is output bit-identical to old output for the same dates? |
 
-`check_raster_sanity.py` is the only one that works on data with no baseline — which is what the 2026 season will be.
+⚠️ **Templates** — Sentinel-2 `{region}/template/`, Landsat `_reference/{region}.tif` — set every scene's grid, and the workflow builds new ones each season. Pixel values differ by design; the grid must match exactly. A 1-pixel shift has been seen occasionally. Fix: copy last season's template, remove that region's scenes (the workflow skips existing ones), rerun — no code change. **What to run when, with commands: `tests/README.md` → *New season checklist*.**
 
 **Shared exit codes**: `0` passed · `1` **failed** · `2` **could not check** (baseline missing, nothing found) — *not* a pass.
 

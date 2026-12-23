@@ -4,53 +4,92 @@ Git-tracked tests for Step 1 (download, merge, clip). These travel with the code
 
 ---
 
-## Start here — what these five tools are
+## Start here
 
-**If you only know regression testing, start with `compare_raster.py`.** That is the regression test: run Step 1, compare the output to a known-good production baseline, assert every pixel is identical. It is the most important tool here and the one you already use.
+Two kinds of test:
 
-The other four exist because a regression test can only answer **one** question — *"did anything change?"* — and it can only answer it when a baseline exists. These are the questions it cannot answer:
+- **Pixel-perfect** — `compare_raster.py`. Same dates, against old output we already have. Proves a code or environment change did not alter the data.
+- **Sanity** — everything else. Works on a new season.
 
-| Question | Tool | When it helps |
+**The template check is the most important Step 1 test.** Every scene is reprojected onto its region's template, and the workflow builds new templates each season rather than carrying them forward. Their pixel values differ year to year (Landsat's are random, Sentinel-2's come from a scene); everything else — width, height, grid origin, resolution, CRS — must match the previous season exactly. A 1-pixel shift has been seen occasionally. Easy to check, easy to fix: copy the old template.
+
+| Tool | Answers | Kind |
 |---|---|---|
-| Does the output **match production**? | `compare_raster.py` | after any code or environment change |
-| Is the **environment** the right one? | `check_environment.py` | before a production run |
-| Does **job generation** still work? | `check_job_generation.py` | after touching config or the job generator |
-| Is the output **complete**? | `check_output_structure.py` | after a run that exited 0 — did it write everything? |
-| Is the output **well-formed**? | `check_raster_sanity.py` | on data with **no baseline** — e.g. the 2026 season |
+| `check_templates.py` | does every region's template match last season's grid exactly? | sanity — **most important** |
+| `compare_season.py` | does every scene keep last season's header, and are counts close? | sanity |
+| `check_raster_sanity.py` | is every file well-formed (CRS, resolution, dtype, nodata, not empty/constant/duplicated)? | sanity |
+| `check_output_structure.py` | did the run write every expected directory? | sanity |
+| `check_environment.py` | is the conda environment the pinned one? | preflight |
+| `check_job_generation.py` | does job generation still produce valid jobs? | preflight |
+| `compare_raster.py` | is output bit-identical to old output for the same dates? | pixel-perfect |
 
-The last one matters most in the long run. A regression test compares against a baseline, so **when 2026 data arrives there will be nothing to compare it to** — by definition. `check_raster_sanity.py` is the only tool here that still works then. It is also the kind of check that would have caught the historical `x_` prefix corruption without needing a reference.
-
-### They are complements, not substitutes
-
-Each can pass while another fails, and that is the point:
-
-- output can **match the baseline exactly** and still have been produced by a drifted environment that will diverge next run → `check_environment.py`
-- output can be **structurally perfect** and still be the wrong pixels → `compare_raster.py`
-- output can be **bit-identical for the regions that exist** while half the regions were never written → `check_output_structure.py`
-
-### One convention across all five
-
-Every tool uses the same exit codes, so they behave identically in a script:
+### Exit codes — the same for all seven
 
 | Code | Meaning |
 |---|---|
 | `0` | passed |
-| `1` | **failed** — something is wrong, investigate |
-| `2` | **could not check** — baseline missing, nothing found. **Not a pass.** |
+| `1` | **failed** — investigate |
+| `2` | **could not check** — nothing found, or nothing to compare against. **Not a pass.** |
 
-`2` exists because "I couldn't check" and "I checked and it was fine" are different answers, and conflating them is how a broken test quietly reports success. **Always check the exit code**, not just the output — a run can print reassuring text and still exit non-zero.
+Always check the exit code, not just the output.
 
-### Typical order
+---
 
+## New season checklist
+
+For 2026 against 2025. Allocate, then change to the repo root:
+
+```bash
+srun --cpus-per-task=1 --mem=16gb -t 01:00:00 -p howat,batch --pty bash -i
 ```
-check_environment.py        ← is my environment right?
-   (run Step 1)
-check_output_structure.py   ← did it write everything?
-check_raster_sanity.py      ← is what it wrote sane?
-compare_raster.py           ← does it match production?
+
+```bash
+cd ~/Github/greenland-glacier-flow
 ```
 
-`check_job_generation.py` is separate — run it after touching `config.ini` or the job generator. It takes seconds and downloads nothing.
+### 1. A few hours after the run starts — templates
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_templates.py sentinel2 --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_templates.py landsat --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+**Pass**: no `❌`. Exit `2` is expected — most templates are not created yet. On a `❌`, see *If a template does not match*.
+
+### 2. After the run, and again after the January fill-in run
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_templates.py sentinel2 --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_templates.py landsat --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/compare_season.py sentinel2 --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/compare_season.py landsat --candidate /fs/project/howat.4-3/greenland_glacier_flow --year 2025; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_raster_sanity.py sentinel2 --candidate /fs/project/howat.4-3/greenland_glacier_flow; echo "EXIT=$?"
+```
+
+```bash
+mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_raster_sanity.py landsat --candidate /fs/project/howat.4-3/greenland_glacier_flow; echo "EXIT=$?"
+```
+
+**Pass**: all six exit `0`.
+
+### Next year
+
+Same commands. Pass the renamed previous-season tree as `--baseline` in place of `--year 2025`, or add it to `HPC_BASELINE_ROOTS` in `compare_raster.py` (and `qaqc/data_paths.yml`, which duplicates it). Always pass `--candidate` for production output — the default is the test tree.
 
 ---
 
@@ -187,13 +226,7 @@ Validates Step 1 output against known invariants **without** a production baseli
 mamba run -n glacier_velocity python 1_download_merge_and_clip/tests/check_raster_sanity.py sentinel2 --region 138_SermiitsiaqInTasermiut --run-mode hpc; echo "EXIT=$?"
 ```
 
-### Why this exists
-
-`compare_raster.py` answers *"did anything change?"* — it needs a baseline, so it is **structurally unable** to check data that has none. The 2026 season will have no baseline by definition.
-
-This script answers a different question: *"is this output sane?"* That works on any data, new or old. It is also the class of check that would have caught the historical `x_` prefix corruption without needing a reference.
-
-The two are complements, not substitutes. Passing here does **not** mean the output matches production.
+Checks each file against fixed rules — it does not know a region's grid; `check_templates.py` and `compare_season.py` do. It would have caught the historical `x_` prefix corruption.
 
 ### Invariants
 
@@ -225,6 +258,59 @@ Derived by inspecting real production rasters on August 14, 2026 — not assumed
 ### Known noise
 
 rasterio 1.4.4 with numpy 2.5.2 emits a `DeprecationWarning` about setting array shape on `src.read()`. Harmless, and **not suppressed on purpose** — it is a genuine early signal of library drift, and hiding it would defeat the point of `check_environment.py`.
+
+---
+
+## `compare_season.py` — scenes against the previous season
+
+Region by region: every scene's header must exactly match one from the same region last season, and scene counts must be close.
+
+| Check | Fails when |
+|---|---|
+| **Headers** | driver, bands, dtype, CRS, resolution, width, height, grid transform, nodata, compression, tiling or block layout has no exact match in last season's files for that region |
+| **Counts** | fewer than `--min-count-ratio` (default `0.8`) of last season's scenes, or a region from last season is missing |
+| **Templates** | missing, or header differs (`check_templates.py` is the dedicated check) |
+| **Values** | never fails — min, max, mean and valid fraction on `--sample` files (default 8), printed side by side to spot a gross shift |
+
+Options: `--region` (repeatable), `--baseline PATH` instead of `--year`, `--sample 0` for headers only. Commands in the *New season checklist*.
+
+Run it on a finished season — a partial run legitimately has low counts and missing regions; use `--region` for one.
+
+| Code | Meaning |
+|---|---|
+| `0` | headers and counts match |
+| `1` | a header differs, a count is too low, or a region or template is missing |
+| `2` | nothing to check, or a region has no previous-season data |
+
+**Verified**: eleven fixtures, plus real 2026 test output (1 Sentinel-2 and 6 Landsat regions, exit 0). Evidence in `docs/STEP1_TEST_PLAN.md`.
+
+---
+
+## `check_templates.py` — the most important Step 1 test
+
+| | Template | Built from |
+|---|---|---|
+| **Sentinel-2** | `{region}/template/{region}.tif` | first acquisition covering ≥ 95% of the region, snapped to the region outline |
+| **Landsat** | `_reference/{region}.tif` | the region outline (random pixel values) |
+
+Compares every region's template with last season's: width, height, grid transform, resolution, CRS, dtype, nodata, compression, tiling must match exactly; pixel values are not compared. Shifts are reported in pixels. Header reads only — a minute or two for the whole domain.
+
+Templates are written early, so run it a few hours into a production run, and again at the end. Commands in the *New season checklist*. Options: `--region` (repeatable), `--baseline PATH` instead of `--year`.
+
+### If a template does not match
+
+1. Copy last season's template over the new one — the script prints the `cp` command.
+2. Remove that region's scenes made on the bad template: Sentinel-2 `{region}/clipped/*.tif`, Landsat `{region}/*.tif`. The workflow skips scenes that already exist, so they would otherwise stay on the bad grid. Sentinel-2 `download/` can stay.
+3. Rerun the workflow for that region. It reuses an existing template.
+4. Run `check_templates.py` again.
+
+| Code | Meaning |
+|---|---|
+| `0` | every template matches |
+| `1` | a template differs, is unreadable, or is missing while its region has scenes |
+| `2` | templates not created yet, or no previous-season template — expected early in a run |
+
+**Verified**: ten fixtures, plus real 2026 test output (1 Sentinel-2 and 6 Landsat templates matched). Evidence in `docs/STEP1_TEST_PLAN.md`.
 
 ---
 
@@ -322,7 +408,7 @@ HARDENED  EXIT=1    ❌ MISMATCH 002_mismatch: ...not identical
                     ❌ FAILED - output differs from baseline
 ```
 
-**Full verification evidence for all five tools — every fixture, every exit code, and the reasoning behind each design decision — is in `docs/STEP1_TEST_PLAN.md`** (tracked, travels with the repo).
+**Full verification evidence for every tool — every fixture, every exit code, and the reasoning behind each design decision — is in `docs/STEP1_TEST_PLAN.md`** (tracked, travels with the repo).
 
 ---
 
@@ -359,5 +445,7 @@ The resolved roots are printed at the top of every run, so what you compared is 
 
 ## Known limitations
 
-- The tool assumes a two-environment candidate-vs-baseline layout. Only one conda environment exists; it works today because `_prod` is a saved snapshot.
+- `compare_raster.py` assumes a two-environment candidate-vs-baseline layout. Only one conda environment exists; it works today because `_prod` is a saved snapshot.
+- `compare_season.py` and `check_templates.py` label the previous season `(explicit path override)` whenever `--candidate` is passed, even if it came from `--year`. The label comes from the shared `resolve_roots()`; the path beside it is correct.
+- `compare_season.py` assumes the previous season is complete.
 - Year → path mapping is duplicated from `qaqc/data_paths.yml`, which is gitignored and so cannot be imported by tracked code. **Adding a year means updating both.**
